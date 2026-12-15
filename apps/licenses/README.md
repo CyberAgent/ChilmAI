@@ -21,14 +21,11 @@ Windows ZIP は依存パッケージとネイティブコードそのものを�
 
 ## Rust 拡張のクレート
 
-`python-calamine` と `pydantic-core` は Rust 拡張で、リンクされたクレートは Python のメタデータに現れません。取得元により精度が異なるため、一覧に出典を併記します。
+`python-calamine` と `pydantic-core` は Rust 拡張で、リンクされたクレートは Python のメタデータに現れません。どちらも wheel に同梱された PEP 770 SBOM から一覧を読み、出典を併記します。
 
-| パッケージ | 取得元 | 精度 |
-| --- | --- | --- |
-| `python-calamine` | wheel 同梱の PEP 770 SBOM | 配布する wheel がリンクするもの |
-| `pydantic-core` | 上流リリースタグの `Cargo.lock` | target・feature をまとめた保守的な superset |
+PEP 770 SBOM は同じバージョンでも OS ごとに異なるため、ビルド中にインストール済み wheel から読みます。
 
-PEP 770 SBOM は同じバージョンでも OS ごとに異なるため、ビルド中にインストール済み wheel から読みます。`Cargo.lock` は target や feature を解決しないので、実際にコンパイルされるものより広くなります（`r-efi` は UEFI ターゲット専用で配布物には入りません）。正確な解決には cargo が必要なので、superset である旨を明記してそのまま出します。
+`pydantic-core` は以前 SBOM を同梱しておらず、上流リリースタグの `Cargo.lock` から一覧を作っていました（target・feature をまとめた保守的な superset）。2.50.5 の wheel は SBOM を同梱しているので、`python-calamine` と同じ扱いに揃えました。将来 SBOM が無くなった版を入れると、クレート一覧が空になった時点でビルドが止まります。
 
 条文は各クレートの `.crate` から `LICENSE*` / `NOTICE*` / `COPYRIGHT*` を `cargo/<sha256 先頭 12 桁>/<ファイル名>` に内容アドレスで置きます。同じ Apache-2.0 や MIT の定型文を配るクレートが多く、そのまま並べると大半が重複します。クレートとファイルの対応は `cargo-crate-notices.json` が持ちます。
 
@@ -38,7 +35,7 @@ Apache-2.0 を選択できるクレートは配布物直下の `LICENSE` で足�
 uv run --extra package python scripts/collect_rust_crate_notices.py
 ```
 
-取得対象は `Cargo.lock` 由来と SBOM 由来の union です。SBOM はプラットフォームごとに違うので、配布・テストに使う 3 プラットフォーム分を取得します。手元の wheel だけから集めると、macOS で生成したときに `windows-link` の条文が抜けて Windows ビルドで止まります。
+取得対象は両パッケージの SBOM の union です。SBOM はプラットフォームごとに違うので、配布・テストに使う 3 プラットフォーム分を取得します。手元の wheel だけから集めると、macOS で生成したときに `windows-link` の条文が抜けて Windows ビルドで止まります。
 
 ## ネイティブ同梱物
 
@@ -61,7 +58,7 @@ Coin-OR の `AUTHORS` は各ファイルのヘッダを参照するよう書か�
 
 EPL-2.0 §3.1(a) と MPL-2.0 §3.2(a) が、対応するソースの入手可能化と、その方法の告知を求めます（EPL-2.0 §3.2 はソース形式で配布する場合の条件です）。そのため `BUNDLED_NATIVE_COMPONENTS` のソース URL は既定ブランチではなく、実際に取得されたタグを指します。
 
-ortools v9.15 は Coin-OR の 5 コンポーネントを `coin-or/*` ではなく CMake 対応フォークの `Mizux/*` の `cmake/<version>` タグから取得し、`PATCH_COMMAND` でパッチを当ててからコンパイルします。Eigen も同様です。
+ortools v10.0-rc.1（PyPI の 10.0.0rc1）は Coin-OR の 5 コンポーネントを `coin-or/*` ではなく CMake 対応フォークの `Mizux/*` の `cmake/<version>` タグから取得し、`PATCH_COMMAND` でパッチを当ててからコンパイルします。Eigen も GitLab の `libeigen/eigen` ではなく GitHub のミラー `eigen-mirror/eigen` の `3.4.0` タグ（同じコミット）から取得し、パッチを当てます。
 
 ```
 FetchContent_Declare(
@@ -73,13 +70,13 @@ FetchContent_Declare(
 
 上流の `coin-or/CoinUtils` の `releases/2.11.6` は autotools で `CMakeLists.txt` を持たず、同じ構成でビルドできません。対応ソースは `GIT_REPOSITORY` と `GIT_TAG` と `PATCH_COMMAND` の 3 点で決まるので、取得元タグとパッチ URL の両方を開示します。
 
-EPL-2.0 の "Source Code" は configuration files を含むため、ビルド設定のみの変更も対応ソースとして扱います。v9.15 では EPL-2.0 / MPL-2.0 対象（Coin-OR 5 件と Eigen）のパッチはいずれも `CMakeLists.txt` のみの変更です。 `re2` と `SCIP` にもパッチが当たります。`pybind11_protobuf` はコミットハッシュに固定されています。`bzip2` は `GIT_TAG "master"` で取得されており上流にリビジョンが残らないため、固定できない旨をそのまま注記に出します（`unpinned=True`）。
+EPL-2.0 の "Source Code" は configuration files を含むため、ビルド設定のみの変更も対応ソースとして扱います。v10.0-rc.1 でも EPL-2.0 / MPL-2.0 対象（Coin-OR 5 件と Eigen）のパッチはいずれも `CMakeLists.txt` のみの変更です。 `SCIP`、`SoPlex`、`re2`、`abseil-cpp`、`protobuf`、`bzip2`、`pybind11_abseil`、`pybind11_protobuf` にもパッチが当たります（`pybind11_protobuf` のパッチは C++ ソースも変更します）。`HiGHS`、`zlib`、`pybind11` は上流マニフェストで `PATCH_COMMAND` がコメントアウトされているか指定が無く、パッチは当たりません。`pybind11_protobuf` はコミットハッシュに固定されています。`bzip2` は `GIT_TAG "master"` で取得されており上流にリビジョンが残らないため、固定できない旨をそのまま注記に出します（`unpinned=True`）。
 
 告知の方法は EPL が "in a reasonable manner on or through a medium customarily used for software exchange"、MPL が "by reasonable means in a timely manner" で、いずれも手段を特定していません。配布物には入手先の URL を記載しています。配布済みバイナリが参照するタグとパッチは消さないでください。第三者リポジトリに依存しない形にするなら、取得元タグ・パッチ・適用手順をまとめたアーカイブを自前で持つ方法があります。
 
 ### Eigen
 
-`COPYING.README` は一部のファイルが BSD または LGPL であると述べており、ortools は `EIGEN_MPL2_ONLY` を定義していません。3.4.0 で LGPL を宣言しているのは `unsupported/Eigen/src/IterativeSolvers/` の 2 ファイル（`ConstrainedConjGrad.h`、 `IterationController.h`）で、PDLP は `unsupported/` を include しておらず、配布 wheel に `constrained_cg` / `IterationController` のシンボルもありません。
+`COPYING.README` は一部のファイルが BSD または LGPL であると述べています。上流マニフェストは `set(EIGEN_MPL2_ONLY ON)` とし、`eigen3-3.4.0.patch` がそれを `Eigen3::Eigen` の INTERFACE コンパイル定義に渡すので、Eigen を使うターゲットは `EIGEN_MPL2_ONLY` 付きでビルドされるはずです（v9.15 も v10.0-rc.1 も同じパッチと設定です）。ただしマクロ定義の有無は配布バイナリからは確認できないため、シンボルでも裏を取ります。3.4.0 で LGPL を宣言しているのは `unsupported/Eigen/src/IterativeSolvers/` の 2 ファイル（`ConstrainedConjGrad.h`、 `IterationController.h`）で、PDLP は `unsupported/` を include しておらず、配布 wheel に `constrained_cg` / `IterationController` のシンボルもありません。
 
 ```bash
 grep -rl "Lesser General Public" eigen-3.4.0/Eigen eigen-3.4.0/unsupported
@@ -142,10 +139,10 @@ wheel に含まれる DLL は `numpy.libs/` のようなパッケージごとの
 
 上流のマニフェストと実バイナリの両方で確認します。マニフェストに載っていてもビルドフラグ次第でリンクされないもの（GLPK、HiGHS）があります。
 
-1. 取得元・タグ・パッチと、上流のビルド既定値を確認します。v9.15 では `USE_COINOR=ON`（EPL-2.0）、`USE_PDLP=ON`（→ `BUILD_Eigen3`、MPL-2.0）、 `USE_SCIP=ON`（→ SoPlex と Boost も同梱）、`USE_HIGHS=ON`、`USE_GLPK=OFF` です。
+1. 取得元・タグ・パッチと、上流のビルド既定値を確認します。PyPI のバージョンと上流タグの名前は一致しないことがあります（10.0.0rc1 は `v10.0-rc.1`。上流タグの `Version.txt` と GitHub のリリースで確認します）。v10.0-rc.1 では `USE_COINOR=ON`（EPL-2.0）、`USE_PDLP=ON`（→ `BUILD_Eigen3`、MPL-2.0）、 `USE_SCIP=ON`（→ SoPlex も同梱。v9.15 まで同梱していた Boost は v10.0-rc.1 で依存から外れ、SoPlex は `BOOST=OFF` でビルドされます）、`USE_HIGHS=ON`、`USE_GLPK=OFF` です。上流のリリースノートと `cmake/dependencies/CMakeLists.txt` でバージョンが食い違うことがあり（v10.0-rc.1 では HiGHS と re2）、wheel の文字列と一致するのはマニフェストの側でした。
 
    ```bash
-   BASE=https://raw.githubusercontent.com/google/or-tools/v9.15
+   BASE=https://raw.githubusercontent.com/google/or-tools/v10.0-rc.1
    curl -sSL $BASE/cmake/dependencies/CMakeLists.txt \
      | grep -nE 'FetchContent_Declare|GIT_REPOSITORY|GIT_TAG|PATCH_COMMAND|patches/'
    curl -sSL $BASE/CMakeLists.txt | grep -nE '(option|CMAKE_DEPENDENT_OPTION)\(' \
@@ -158,18 +155,18 @@ wheel に含まれる DLL は `numpy.libs/` のようなパッケージごとの
    done
    ```
 
-   Windows wheel がこの CMake 経路でビルドされていることは `tools/release/build_delivery_win.cmd` で確認できます（`cmake -DBUILD_PYTHON=ON`）。
+   Windows wheel がこの CMake 経路でビルドされていることは `tools/release/build_delivery_windows.cmd`（v9.15 までは `build_delivery_win.cmd`）で確認できます（`cmake -DBUILD_PYTHON=ON`）。
 
-2. 配布対象である Windows wheel の実物を確認します。構成はプラットフォームとバージョンで違います。9.15 の Windows wheel は `ortools/.libs/` に共有 DLL を置く構成です： `ortools.dll`（Coin-OR と Eigen を静的リンク）、`libscip.dll`（SoPlex と Boost を静的リンク）、`highs.dll`、`libprotobuf.dll`、`libutf8_validity.dll`、 `abseil_dll.dll`、`re2.dll`、`zlib1.dll`、`bz2.dll`。
+2. 配布対象である Windows wheel の実物を確認します。構成はプラットフォームとバージョンで違います。10.0.0rc1 の Windows wheel は `ortools/.libs/` に共有 DLL を置く構成です： `ortools_core.dll`（Coin-OR と Eigen を静的リンク）、`ortools_math_opt.dll`（Eigen を含む）、`ortools_routing.dll`、`ortools_scheduling.dll`、`ortools_packing.dll`、`ortools.dll`、`libscip.dll`（SoPlex を静的リンク）、`highs.dll`、`libprotobuf.dll`、`libutf8_validity.dll`、 `abseil_dll.dll`、`re2.dll`、`z.dll`、`bz2.dll`。9.15 の `ortools.dll` は `ortools_*.dll` に分割され、zlib の DLL 名は `zlib1.dll` から `z.dll` に変わりました。
 
    ```bash
-   V=9.15.6755
+   V=10.0.0rc1
    URL=$(curl -sSL "https://pypi.org/pypi/ortools/$V/json" \
      | python -c 'import json,sys;print(next(f["url"] for f in json.load(sys.stdin)["urls"] if f["filename"].endswith("-win_amd64.whl") and "-cp311-" in f["filename"]))')
    curl -sSL "$URL" -o /tmp/ortools-win.whl && unzip -oq /tmp/ortools-win.whl -d /tmp/ow
 
-   # ortools.dll / libscip.dll に何が入っているか
-   strings -a /tmp/ow/ortools/.libs/ortools.dll \
+   # ortools_core.dll / libscip.dll に何が入っているか
+   strings -a /tmp/ow/ortools/.libs/ortools_core.dll \
      | grep -cE 'CbcModel|ClpSimplex|OsiSolverInterface|CoinUtils|CglCutGenerator|Eigen'
    strings -a /tmp/ow/ortools/.libs/libscip.dll | grep -cE 'SoPlex|boost::'
 
@@ -179,7 +176,11 @@ wheel に含まれる DLL は `numpy.libs/` のようなパッケージごとの
    done
    ```
 
-   ChilmAI が呼び出すのは CP-SAT（`cp_model`）だけですが、その `.pyd` がロードする `ortools.dll` が Coin-OR と Eigen を含みます。EPL-2.0 §3.1 と MPL-2.0 §3.2 の義務は「配布しているかどうか」で決まるため、実際に呼び出しているかどうかにかかわらず開示が必要です。
+   `strings` が無い環境（Git Bash など）では、印字可能な 4 文字以上の連続を抜き出す数行の Python で代用できます。wheel の中身は信頼できないデータとして扱い、展開先とは別のディレクトリに置いたスクリプトを `python -I` で実行します。`libscip.dll` の `boost::` は 0 件で、代わりに "compiled without Boost" という文字列が残ります。
+
+   HiGHS 1.16.0 は `extern/` に第三者コードを持ちます（`THIRD_PARTY_NOTICES.md`）。`pdqsort` と `zstr` は `highs.dll` に組み込まれるので別項で開示します。`amd`・`metis`・`rcm` は `HIPO=OFF`（既定）では組み込まれず、`highs.dll` には同梱されない `highs_extras.dll` を実行時に探すためのラッパーだけが残ります。
+
+   ChilmAI が呼び出すのは CP-SAT（`cp_model`）だけですが、その `.pyd`（`cp_model_helper`）がロードする `ortools_core.dll` が Coin-OR と Eigen を含みます。EPL-2.0 §3.1 と MPL-2.0 §3.2 の義務は「配布しているかどうか」で決まるため、実際に呼び出しているかどうかにかかわらず開示が必要です。
 
 3. 各コンポーネントのライセンスはそのバージョンのタグで確認します。Coin-OR は 2.10 前後で EPL-1.0 から EPL-2.0 に変わっています。ライセンス確認は上流タグでよいですが、開示するソース URL は実際に取得された `Mizux/*` の `cmake/*` タグです。フォークがライセンスを変えていないことも併せて確認します。
 

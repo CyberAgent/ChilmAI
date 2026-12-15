@@ -232,7 +232,7 @@ def test_crate_lists_cover_every_rust_extension(crates: dict):
     assert len(found) >= 140, f"expected the bundled crate list, found {len(found)}"
     # python-calamine 由来（PEP 770 SBOM）
     assert "calamine" in names
-    # pydantic-core 由来（Cargo.lock）。以前はこちらが 0 件で、python-calamine の
+    # pydantic-core 由来（PEP 770 SBOM）。以前はこちらが 0 件で、python-calamine の
     # 44 件だけで検査が通ってしまっていた。
     assert "jiter" in names
     assert "pyo3" in names
@@ -252,44 +252,22 @@ def test_rust_extension_gate_catches_an_empty_crate_list(crates: dict):
         packager.verify_rust_extensions_declare_their_crates(stripped)
 
 
-def test_cargo_lock_crates_match_the_installed_versions():
-    # lockfile が別リリースのものだと、別のクレートを帰属表示することになる。
-    for package, entry in packager.cargo_lock_crates().items():
-        installed = packager.distribution(package).version
-        assert entry["version"] == installed, (
-            f"cargo-lock-crates.json records {package} {entry['version']} but {installed} is "
-            "installed; rerun scripts/collect_rust_crate_notices.py"
+def test_rust_crates_come_from_the_installed_wheels_sboms(crates: dict):
+    # どちらの Rust 拡張も wheel 自身の PEP 770 SBOM から読む。一覧が別の出典に
+    # 切り替わったら、出典の説明（THIRD-PARTY-NOTICES.txt）も見直す必要がある。
+    for package in packager.RUST_EXTENSION_PACKAGES:
+        assert crates[package]
+        assert all(
+            crate["source"] == f"the PEP 770 SBOM in the installed {package} wheel"
+            for crate in crates[package]
         )
-        assert entry["source"].startswith("https://")
-        assert installed in entry["source"], "the source URL must pin the matching release tag"
-        assert entry["crates"], f"no crates recorded for {package}"
-        for crate in entry["crates"]:
-            assert crate["name"] and crate["version"] and crate["license"]
-
-
-def test_cargo_lock_version_mismatch_fails_loudly(monkeypatch):
-    stale = {"pydantic-core": {"version": "0.0.0", "source": "https://example.invalid", "crates": []}}
-    monkeypatch.setattr(packager, "cargo_lock_crates", lambda: stale)
-
-    with pytest.raises(RuntimeError, match="but 2.41.5 is installed"):
-        packager.cargo_lock_declared_crates("pydantic-core")
-
-
-def test_cargo_lock_derived_crates_are_labelled_as_a_superset(crates: dict):
-    # Cargo.lock は target / feature を解決しないので、実際にリンクされるものより
-    # 多い。「静的リンク済み」と断定すると r-efi の説明と矛盾する。
-    assert "conservative superset" in packager.CARGO_LOCK_SCOPE_NOTE
-    assert all(packager.CARGO_LOCK_SCOPE_NOTE in crate["source"] for crate in crates["pydantic-core"])
-    # SBOM 由来の側は wheel そのものの申告なので、この注記は付かない。
-    assert all(packager.CARGO_LOCK_SCOPE_NOTE not in crate["source"] for crate in crates["python-calamine"])
 
 
 def test_notices_explain_which_crate_list_is_exact(built: Path):
     notices = " ".join((built / packager.THIRD_PARTY_NOTICES_FILE).read_text(encoding="utf-8").split())
 
     assert "PEP 770 SBOM in the installed python-calamine wheel" in notices
-    assert "conservative superset" in notices
-    assert "r-efi" in notices
+    assert "PEP 770 SBOM in the installed pydantic-core wheel" in notices
 
 
 def test_tri_licensed_crate_is_permissive_because_we_elect_apache(crates: dict):
@@ -619,7 +597,7 @@ def test_license_gate_flags_anything_not_known_permissive(declared: str):
         # SPDX 式の OR / AND も項ごとに見る。
         "Apache-2.0 OR BSD-2-Clause",
         "MIT AND Apache-2.0",
-        # wheel の SBOM / Cargo.lock に現れる表記。
+        # wheel の SBOM に現れる表記。
         "Apache-2.0 WITH LLVM-exception",
         "(MIT OR Apache-2.0) AND Unicode-3.0",
         "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
@@ -675,10 +653,10 @@ def test_native_review_notes_do_not_cover_packages_that_left_the_closure():
 def test_native_review_notes_record_the_installed_versions():
     # 同梱物はバージョンごとに変わる。記録が古いままだと「確認済み」の意味が
     # 無くなるので、pin を上げたらここで落として再確認を強制する。
-    for name, (reviewed_version, _) in packager.NATIVE_REVIEWED_PACKAGES.items():
+    for name, (reviewed_versions, _) in packager.NATIVE_REVIEWED_PACKAGES.items():
         installed = packager.distribution(name).version
-        assert installed == reviewed_version, (
-            f"{name} is installed at {installed} but was reviewed at {reviewed_version}; "
+        assert installed in reviewed_versions, (
+            f"{name} is installed at {installed} but was reviewed at {', '.join(reviewed_versions)}; "
             "re-check what the wheel bundles, update the notes, then bump the record"
         )
 
@@ -688,7 +666,7 @@ def test_native_review_is_invalidated_by_a_version_bump(monkeypatch):
     if not packager.native_extension_packages():
         pytest.skip("no native wheels in this environment's closure")
     bumped = {
-        name: ("0.0.0-not-installed", reason)
+        name: (("0.0.0-not-installed",), reason)
         for name, (_, reason) in packager.NATIVE_REVIEWED_PACKAGES.items()
     }
     monkeypatch.setattr(packager, "NATIVE_REVIEWED_PACKAGES", bumped)
@@ -741,9 +719,9 @@ def test_a_real_copyright_line_ships_not_the_spdx_template(built: Path, crates: 
         stored = paths[f"{crate} {versions[crate]}"]
         return "\n".join((built / path).read_text(encoding="utf-8") for path in stored)
 
-    # Cargo.lock 由来の側
+    # pydantic-core の SBOM 由来の側
     assert "Copyright (c) 2018 myrrlyn" in shipped_text("bitvec")
-    # PEP 770 SBOM 由来の側
+    # python-calamine の SBOM 由来の側
     assert "Copyright (c) 2016 Johann Tuffe" in shipped_text("calamine")
 
     # 汎用条文の側はテンプレートのままである（だから足りない）。

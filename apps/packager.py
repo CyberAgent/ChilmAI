@@ -70,25 +70,13 @@ SPDX_TEXT_FILES: dict[str, str | None] = {
     "Apache-2.0": None,
     "Apache-2.0 WITH LLVM-exception": "LLVM-exception.txt",
     "BSD-3-Clause": "BSD-3-Clause.txt",
-    # ortools 9.15 の libscip.dll が静的リンクする Boost 用
-    "BSL-1.0": "BSL-1.0.txt",
-    # ortools 9.15 が同梱する bz2.dll 用
+    # ortools 10.0.0rc1 が同梱する bz2.dll 用
     "bzip2-1.0.6": "bzip2-1.0.6.txt",
     "MIT": "MIT.txt",
     "Unicode-3.0": "Unicode-3.0.txt",
     "Unicode-DFS-2016": "Unicode-DFS-2016.txt",
     "Zlib": "Zlib.txt",
 }
-
-# SBOM を同梱していない Rust 拡張のクレート一覧。上流のリリースタグの
-# Cargo.lock から scripts/collect_rust_crate_notices.py が生成する。crates.io への
-# アクセスが必要なのでリリースビルド中には作らず、出力をコミットして読み込む。
-#
-# Cargo.lock は target / feature / 依存種別を解決しないため、実際に wheel へ
-# コンパイルされるものより多い。「静的リンク済み」とは書かず、保守的な
-# ビルド依存一覧として出す（過剰開示は無害、開示漏れは義務違反）。
-CARGO_LOCK_CRATES_FILE = "cargo-lock-crates.json"
-CARGO_LOCK_SCOPE_NOTE = "conservative superset from Cargo.lock; not resolved per target/feature"
 
 # クレート自身の条文原文。汎用の SPDX 条文では著作権行が渡らないため
 # （apps/licenses/README.md）、.crate 内の LICENSE / NOTICE を
@@ -102,9 +90,10 @@ CARGO_CRATE_MANIFEST_FILE = "cargo-crate-notices.json"
 # から直接決まるので、マニフェストも不要（判断の経緯は apps/licenses/README.md）。
 NATIVE_NOTICE_SUBDIR = "native"
 
-# クレート一覧を必ず持つべき Rust 拡張。wheel の SBOM か、上記の Cargo.lock
-# 由来データのどちらかで埋まっていなければビルドを止める。自身のライセンスだけ
-# では、静的リンクされた第三者クレートの著作権表示までは満たせない。
+# クレート一覧を必ず持つべき Rust 拡張。wheel の PEP 770 SBOM で埋まっていなければ
+# ビルドを止める。自身のライセンスだけでは、静的リンクされた第三者クレートの
+# 著作権表示までは満たせない。pydantic-core は以前 SBOM を持たず、上流の
+# Cargo.lock から一覧を作っていたが、2.50.5 の wheel は SBOM を同梱している。
 RUST_EXTENSION_PACKAGES = ("python-calamine", "pydantic-core")
 
 # デュアルライセンスから実際に依拠する 1 本を選ぶ優先順位。Apache-2.0 の全文は
@@ -146,13 +135,19 @@ class BundledComponent(NamedTuple):
 # coin-or/* ではなく CMake 対応フォークの Mizux/* を取得し、さらに PATCH_COMMAND で
 # パッチを当てる。上流プロジェクトのリリースタグを書くと、実際にビルドされた
 # ソースを指さないことになる。GIT_REPOSITORY と PATCH_COMMAND まで読むこと。
-ORTOOLS_PATCH = "https://github.com/google/or-tools/blob/v9.15/patches/{}"
+ORTOOLS_PATCH = "https://github.com/google/or-tools/blob/v10.0-rc.1/patches/{}"
 BUNDLED_NATIVE_COMPONENTS = [
-    # ortools の wheel はこれらを同梱する。9.15 の Windows wheel は
+    # ortools の wheel はこれらを同梱する。PyPI の 10.0.0rc1 は上流タグ
+    # v10.0-rc.1 からビルドされている。10.0.0rc1 の Windows wheel は
     # ortools/.libs/ に共有ライブラリを置く構成：
-    #   ortools.dll（Coin-OR 5 件と Eigen を静的リンク）、libscip.dll（SoPlex と
-    #   Boost を静的リンク）、highs.dll、libprotobuf.dll、libutf8_validity.dll、
-    #   abseil_dll.dll、re2.dll、zlib1.dll、bz2.dll
+    #   ortools_core.dll（Coin-OR 5 件と Eigen を静的リンク）、ortools_math_opt.dll
+    #   （Eigen を含む）、ortools_routing.dll、ortools_scheduling.dll、
+    #   ortools_packing.dll、ortools.dll、libscip.dll（SoPlex を静的リンク）、
+    #   highs.dll、libprotobuf.dll、libutf8_validity.dll、abseil_dll.dll、re2.dll、
+    #   z.dll、bz2.dll
+    # 9.15 の ortools.dll は ortools_*.dll に分割された。zlib の DLL 名は
+    # zlib1.dll から z.dll に変わった。Boost は上流が依存から外した（SoPlex を
+    # BOOST=OFF でビルドし、libscip.dll にも boost:: のシンボルが無い）。
     # 構成はプラットフォームとバージョンで変わる。裏取りの手順は
     # apps/licenses/README.md。
     #
@@ -217,121 +212,147 @@ BUNDLED_NATIVE_COMPONENTS = [
             "https://raw.githubusercontent.com/Mizux/Cbc/cmake/2.10.12/AUTHORS",
         ),
     ),
+    # v10.0-rc.1 は gitlab.com/libeigen/eigen ではなく GitHub のミラー
+    # eigen-mirror/eigen の 3.4.0 タグから取得する（両者の 3.4.0 は同じコミット
+    # 3147391d946bb4b6c68edd901f2add6ac1f31f8c）。対応ソースとしては実際の
+    # GIT_REPOSITORY を書く。
     BundledComponent(
         "ortools",
         "Eigen",
         "3.4.0",
         "MPL-2.0",
-        "https://gitlab.com/libeigen/eigen/-/tree/3.4.0",
+        "https://github.com/eigen-mirror/eigen/tree/3.4.0",
         ORTOOLS_PATCH.format("eigen3-3.4.0.patch"),
         notices=(
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.README",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.MPL2",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.BSD",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.APACHE",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.MINPACK",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.GPL",
-            "https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.LGPL",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.README",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.MPL2",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.BSD",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.APACHE",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.MINPACK",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.GPL",
+            "https://raw.githubusercontent.com/eigen-mirror/eigen/3.4.0/COPYING.LGPL",
         ),
     ),
-    # v9.15 は SCIP をビルドして libscip.dll として同梱する。SCIP 8 以降は
+    # v10.0-rc.1 も SCIP をビルドして libscip.dll として同梱する。SCIP 8 以降は
     # Apache-2.0（ZIB Academic License ではない）。
     BundledComponent(
         "ortools",
         "SCIP",
-        "10.0.0",
+        "10.0.3",
         "Apache-2.0",
-        "https://github.com/scipopt/scip/tree/v10.0.0",
-        ORTOOLS_PATCH.format("scip-v10.0.0.patch"),
-        notices=("https://raw.githubusercontent.com/scipopt/scip/v10.0.0/LICENSE",),
+        "https://github.com/scipopt/scip/tree/v10.0.3",
+        ORTOOLS_PATCH.format("scip-v10.0.3.patch"),
+        notices=("https://raw.githubusercontent.com/scipopt/scip/v10.0.3/LICENSE",),
     ),
     # SCIP の LP ソルバ。libscip.dll に静的リンクされる（SoPlex シンボルで確認）。
+    # v10.0-rc.1 では BOOST=OFF でビルドされ、Boost は同梱されない。
     BundledComponent(
         "ortools",
         "SoPlex",
-        "8.0.0",
+        "8.0.3",
         "Apache-2.0",
-        "https://github.com/scipopt/soplex/tree/v8.0.0",
-        ORTOOLS_PATCH.format("soplex-v8.0.0.patch"),
-        notices=("https://raw.githubusercontent.com/scipopt/soplex/v8.0.0/LICENSE",),
+        "https://github.com/scipopt/soplex/tree/v8.0.3",
+        ORTOOLS_PATCH.format("soplex-v8.0.3.patch"),
+        notices=("https://raw.githubusercontent.com/scipopt/soplex/v8.0.3/LICENSE",),
     ),
-    # SoPlex が使う multiprecision / serialization。libscip.dll に boost:: の
-    # シンボルが残る。ヘッダオンリー利用でも配布バイナリに含まれるので開示する。
-    BundledComponent(
-        "ortools",
-        "Boost",
-        "1.87.0",
-        "BSL-1.0",
-        "https://github.com/boostorg/boost/tree/boost-1.87.0",
-        ORTOOLS_PATCH.format("boost-1.87.0.patch"),
-        notices=("https://raw.githubusercontent.com/boostorg/boost/boost-1.87.0/LICENSE_1_0.txt",),
-    ),
-    # v9.15 は USE_HIGHS=ON でビルドされ、highs.dll が同梱される。
+    # v10.0-rc.1 も USE_HIGHS=ON でビルドされ、highs.dll が同梱される
+    # （上流マニフェストは PATCH_COMMAND をコメントアウトしており、パッチは当たらない）。
     # GLPK（GPL）は OFF で、glp_* シンボルが無いことを wheel で確認済み。
+    # HiGHS の THIRD_PARTY_NOTICES.md が挙げる extern/ のうち、amd・metis・rcm は
+    # HIPO=OFF（既定）では組み込まれない（同梱されない highs_extras.dll を実行時に
+    # 探すだけ）。組み込まれる pdqsort と zstr は別項に分ける。
     BundledComponent(
         "ortools",
         "HiGHS",
-        "1.12.0",
+        "1.16.0",
         "MIT",
-        "https://github.com/ERGO-Code/HiGHS/tree/v1.12.0",
-        notices=("https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.12.0/LICENSE.txt",),
+        "https://github.com/ERGO-Code/HiGHS/tree/v1.16.0",
+        notices=(
+            "https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.16.0/LICENSE.txt",
+            "https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.16.0/AUTHORS",
+            "https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.16.0/THIRD_PARTY_NOTICES.md",
+        ),
     ),
-    # 2025-08-12 の re2 は AUTHORS ファイルを持たない（LICENSE のみ）。
+    # HiGHS のソースツリーに vendor され、highs.dll にコンパイルされる
+    # （HiGHS の cmake/sources.cmake が extern/pdqsort/pdqsort.h を含める）。
+    # 版は持たないので、vendor 元の HiGHS のタグを書く。条文のファイル名が
+    # HiGHS の LICENSE.txt と大文字小文字違いで衝突するので、HiGHS とは別項にする。
+    BundledComponent(
+        "ortools",
+        "pdqsort",
+        "1.16.0",
+        "Zlib",
+        "https://github.com/ERGO-Code/HiGHS/tree/v1.16.0/extern/pdqsort",
+        notices=("https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.16.0/extern/pdqsort/license.txt",),
+    ),
+    # 同じく HiGHS に vendor され、highs.dll に zstr のシンボルが残る。
+    BundledComponent(
+        "ortools",
+        "zstr",
+        "1.16.0",
+        "MIT",
+        "https://github.com/ERGO-Code/HiGHS/tree/v1.16.0/extern/zstr",
+        notices=("https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.16.0/extern/zstr/LICENSE",),
+    ),
+    # 2025-11-05 の re2 は AUTHORS ファイルを持たない（LICENSE のみ）。
+    # 上流のリリースノートは CMake 版を 2025-08-12 と書いているが、v10.0-rc.1 の
+    # cmake/dependencies/CMakeLists.txt は GIT_TAG "2025-11-05" を取得する。
     BundledComponent(
         "ortools",
         "re2",
-        "2025-08-12",
+        "2025-11-05",
         "BSD-3-Clause",
-        "https://github.com/google/re2/tree/2025-08-12",
-        ORTOOLS_PATCH.format("re2-2025-08-12.patch"),
-        notices=("https://raw.githubusercontent.com/google/re2/2025-08-12/LICENSE",),
+        "https://github.com/google/re2/tree/2025-11-05",
+        ORTOOLS_PATCH.format("re2-2025-11-05.patch"),
+        notices=("https://raw.githubusercontent.com/google/re2/2025-11-05/LICENSE",),
     ),
     BundledComponent(
         "ortools",
         "abseil-cpp",
-        "20250814.1",
+        "20260817.0",
         "Apache-2.0",
-        "https://github.com/abseil/abseil-cpp/tree/20250814.1",
-        ORTOOLS_PATCH.format("abseil-cpp-20250814.1.patch"),
+        "https://github.com/abseil/abseil-cpp/tree/20260817.0",
+        ORTOOLS_PATCH.format("abseil-cpp-20260817.0.patch"),
         notices=(
-            "https://raw.githubusercontent.com/abseil/abseil-cpp/20250814.1/LICENSE",
-            "https://raw.githubusercontent.com/abseil/abseil-cpp/20250814.1/AUTHORS",
+            "https://raw.githubusercontent.com/abseil/abseil-cpp/20260817.0/LICENSE",
+            "https://raw.githubusercontent.com/abseil/abseil-cpp/20260817.0/AUTHORS",
         ),
     ),
     BundledComponent(
         "ortools",
         "protobuf",
-        "33.1",
+        "35.1",
         "BSD-3-Clause",
-        "https://github.com/protocolbuffers/protobuf/tree/v33.1",
-        ORTOOLS_PATCH.format("protobuf-v33.1.patch"),
-        notices=("https://raw.githubusercontent.com/protocolbuffers/protobuf/v33.1/LICENSE",),
+        "https://github.com/protocolbuffers/protobuf/tree/v35.1",
+        ORTOOLS_PATCH.format("protobuf-v35.1.patch"),
+        notices=("https://raw.githubusercontent.com/protocolbuffers/protobuf/v35.1/LICENSE",),
     ),
     # protobuf のソースツリー内でビルドされ、libutf8_validity.dll として
     # 単体の DLL になる（protobuf 本体とライセンスが違うので別項にする）。
     BundledComponent(
         "ortools",
         "utf8_range",
-        "33.1",
+        "35.1",
         "MIT",
-        "https://github.com/protocolbuffers/protobuf/tree/v33.1/third_party/utf8_range",
-        ORTOOLS_PATCH.format("protobuf-v33.1.patch"),
+        "https://github.com/protocolbuffers/protobuf/tree/v35.1/third_party/utf8_range",
+        ORTOOLS_PATCH.format("protobuf-v35.1.patch"),
         notices=(
-            "https://raw.githubusercontent.com/protocolbuffers/protobuf/v33.1/third_party/utf8_range/LICENSE",
+            "https://raw.githubusercontent.com/protocolbuffers/protobuf/v35.1/third_party/utf8_range/LICENSE",
         ),
     ),
+    # v10.0-rc.1 は PATCH_COMMAND をコメントアウトしており、パッチは当たらない。
+    # Windows の DLL 名は z.dll（9.15 までは zlib1.dll）。
     BundledComponent(
         "ortools",
         "zlib",
-        "1.3.1",
+        "1.3.2",
         "Zlib",
-        "https://github.com/madler/zlib/tree/v1.3.1",
-        ORTOOLS_PATCH.format("ZLIB-v1.3.1.patch"),
-        notices=("https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE",),
+        "https://github.com/madler/zlib/tree/v1.3.2",
+        notices=("https://raw.githubusercontent.com/madler/zlib/v1.3.2/LICENSE",),
     ),
-    # v9.15 で追加。bz2.dll として同梱される。上流の取得タグが GIT_TAG "master"
-    # （コメントで bzip2-1.0.8 相当と注記）なので、リビジョンを固定できない旨を
-    # そのまま出す。
+    # bz2.dll として同梱される。上流の取得タグが GIT_TAG "master"（コメントで
+    # bzip2-1.0.8 相当と注記）なので、リビジョンを固定できない旨をそのまま出す。
+    # 10.0.0rc1 の bz2.dll 自身はバージョン文字列 1.1.0 を持つ。
     BundledComponent(
         "ortools",
         "bzip2",
@@ -342,16 +363,16 @@ BUNDLED_NATIVE_COMPONENTS = [
         unpinned=True,
         notices=("https://gitlab.com/bzip2/bzip2/-/raw/master/COPYING",),
     ),
+    # v10.0-rc.1 はパッチを当てない（9.15 の pybind11-v2.13.6.patch は廃止）。
     BundledComponent(
         "ortools",
         "pybind11",
-        "2.13.6",
+        "3.1.0",
         "BSD-3-Clause",
-        "https://github.com/pybind/pybind11/tree/v2.13.6",
-        ORTOOLS_PATCH.format("pybind11-v2.13.6.patch"),
-        notices=("https://raw.githubusercontent.com/pybind/pybind11/v2.13.6/LICENSE",),
+        "https://github.com/pybind/pybind11/tree/v3.1.0",
+        notices=("https://raw.githubusercontent.com/pybind/pybind11/v3.1.0/LICENSE",),
     ),
-    # v9.15 で追加。wheel 直下の pybind11_abseil/status.pyd としてビルドされる。
+    # wheel 直下の pybind11_abseil/status.pyd としてビルドされる。
     BundledComponent(
         "ortools",
         "pybind11_abseil",
@@ -361,8 +382,9 @@ BUNDLED_NATIVE_COMPONENTS = [
         ORTOOLS_PATCH.format("pybind11_abseil.patch"),
         notices=("https://raw.githubusercontent.com/pybind/pybind11_abseil/v202402.0/LICENSE",),
     ),
-    # v9.15 はコミットハッシュに固定されており、パッチは当たらない
-    # （PATCH_COMMAND はコメントアウトされている）。
+    # コミットハッシュに固定されている。v10.0-rc.1 からはパッチが当たる
+    # （9.15 では PATCH_COMMAND がコメントアウトされていた）。
+    # 静的ライブラリ pybind11_native_proto_caster として .pyd にリンクされる。
     BundledComponent(
         "ortools",
         "pybind11_protobuf",
@@ -371,6 +393,7 @@ BUNDLED_NATIVE_COMPONENTS = [
         # （"Copyright (c) 2019-2021 The Pybind Development Team"）。
         "BSD-3-Clause",
         "https://github.com/pybind/pybind11_protobuf/tree/f02a2b7653bc50eb5119d125842a3870db95d251",
+        ORTOOLS_PATCH.format("pybind11_protobuf.patch"),
         notices=(
             "https://raw.githubusercontent.com/pybind/pybind11_protobuf/f02a2b7653bc50eb5119d125842a3870db95d251/LICENSE",
         ),
@@ -555,7 +578,7 @@ PERMISSIVE_LICENSES = {
     # 生じない。
     "0bsd",
     "cc0-1.0",
-    # wheel の PEP 770 SBOM / Cargo.lock に現れる Rust クレートのライセンス。
+    # wheel の PEP 770 SBOM に現れる Rust クレートのライセンス。
     # WITH 例外は分割せず 1 項として扱うので、この表記のまま登録する。
     "apache-2.0 with llvm-exception",
     "unicode-3.0",
@@ -589,23 +612,27 @@ REVIEWED_LICENSE_PACKAGES = {
 # バージョンを上げたら中身を再確認し、根拠を更新してからここを書き換える。
 # 手順は apps/licenses/README.md。
 NATIVE_EXTENSION_SUFFIXES = (".so", ".pyd", ".dll", ".dylib")
-NATIVE_REVIEWED_PACKAGES = {
+# 値は（確認したバージョンの組, 根拠）。Python のバージョンによって入る版が
+# 変わるもの（numpy は 3.11 と 3.12 以降で別の版を pin している）は、入りうる版を
+# すべて確認して並べる。
+NATIVE_REVIEWED_PACKAGES: dict[str, tuple[tuple[str, ...], str]] = {
     # 同梱ライブラリ（OpenBLAS、libgfortran ほか）を upstream の LICENSE.txt が
     # 自前で開示しており、pip-licenses がそれをそのまま取り込む。
-    "numpy": ("2.4.6", "upstream LICENSE.txt discloses its bundled libraries"),
+    # 2.4.6 は Python 3.11、2.5.5 は 3.12 以降で入る。
+    "numpy": (("2.4.6", "2.5.5"), "upstream LICENSE.txt discloses its bundled libraries"),
     # PEP 770 の SBOM でリンク先の Rust クレートを申告している。
     # wheel_declared_crates() がそれを読む。
-    "python-calamine": ("0.8.2", "ships a PEP 770 SBOM listing its Rust crates"),
+    "python-calamine": (("0.10.0",), "ships a PEP 770 SBOM listing its Rust crates"),
     # 同梱するネイティブ構成物は BUNDLED_NATIVE_COMPONENTS と手書きの注記で
     # 開示する（裏取りの手順は apps/licenses/README.md）。
-    "ortools": ("9.15.6755", "documented by hand in bundled-native-notices.txt"),
-    # SBOM を持たない Rust 拡張。上流のリリースタグの Cargo.lock 由来の一覧を
-    # apps/licenses/cargo-lock-crates.json から読む。
-    "pydantic-core": ("2.41.5", "crates recorded from the upstream Cargo.lock"),
+    "ortools": (("10.0.0rc1",), "documented by hand in bundled-native-notices.txt"),
+    # 2.50.5 から PEP 770 の SBOM を同梱している（以前は上流の Cargo.lock から
+    # 一覧を作っていた）。wheel_declared_crates() がそれを読む。
+    "pydantic-core": (("2.50.5",), "ships a PEP 770 SBOM listing its Rust crates"),
     # 自前のソースをビルドしただけで、第三者ライブラリを同梱していない。
-    "pandas": ("2.3.3", "no third-party libraries bundled"),
-    "protobuf": ("6.33.6", "no third-party libraries bundled"),
-    "markupsafe": ("3.0.3", "no third-party libraries bundled"),
+    "pandas": (("3.1.2",), "no third-party libraries bundled"),
+    "protobuf": (("7.37.0",), "no third-party libraries bundled"),
+    "markupsafe": (("3.0.4",), "no third-party libraries bundled"),
 }
 
 
@@ -888,17 +915,17 @@ def verify_native_extensions_are_reviewed() -> None:
         if reviewed is None:
             unreviewed.append(f"{name}: never reviewed")
             continue
-        reviewed_version, _ = reviewed
+        reviewed_versions, _ = reviewed
         installed = distribution(name).version
-        if installed != reviewed_version:
-            unreviewed.append(f"{name}: reviewed at {reviewed_version}, now {installed}")
+        if installed not in reviewed_versions:
+            unreviewed.append(f"{name}: reviewed at {', '.join(reviewed_versions)}, now {installed}")
     if unreviewed:
         raise RuntimeError(
             "These runtime dependencies ship compiled extensions whose bundled\n"
             "third-party code has not been reviewed at the version being shipped:\n"
             + "".join(f"  - {entry}\n" for entry in unreviewed)
             + "\nCheck what the wheel links (a PEP 770 SBOM under dist-info/sboms/, the\n"
-            "upstream LICENSE, or Cargo.lock / the CMake dependency manifest), disclose\n"
+            "upstream LICENSE, or the CMake dependency manifest), disclose\n"
             "it in apps/licenses/bundled-native-notices.txt if needed, then record the\n"
             "version and finding in NATIVE_REVIEWED_PACKAGES. See apps/licenses/README.md."
         )
@@ -1021,70 +1048,21 @@ def wheel_declared_crates(name: str) -> list[dict[str, str]]:
     return crates
 
 
-def cargo_lock_crates() -> dict[str, dict]:
-    """Return the committed Cargo.lock crate data, keyed by package name."""
-    path = SUPPLEMENT_DIR / CARGO_LOCK_CRATES_FILE
-    if not path.exists():
-        raise FileNotFoundError(f"Required license file is missing: {path}")
-    return json.loads(path.read_text(encoding="utf-8"))["packages"]
-
-
-def cargo_lock_declared_crates(name: str) -> list[dict[str, str]]:
-    """Return crates for a wheel that ships no PEP 770 SBOM.
-
-    pydantic-core is the only such extension in the closure. Its own MIT license
-    covers its own code, not the third-party crates linked into the binary, so
-    leaving it empty would drop ~100 crates from the disclosure entirely.
-
-    The recorded version must match what is installed: a lockfile from a
-    different release describes different crates, and silently attributing the
-    wrong ones is worse than failing the build.
-    """
-    # pip-licenses は pydantic_core、依存解決は pydantic-core を返す。正規化して引く。
-    by_key = {canonicalize_name(key): value for key, value in cargo_lock_crates().items()}
-    entry = by_key.get(canonicalize_name(name))
-    if entry is None:
-        return []
-
-    installed = distribution(name).version
-    if entry["version"] != installed:
-        raise RuntimeError(
-            f"{CARGO_LOCK_CRATES_FILE} records {name} {entry['version']} but {installed} is "
-            f"installed.\nRegenerate it with scripts/collect_rust_crate_notices.py."
-        )
-
-    return [
-        {
-            "name": crate["name"],
-            "version": crate["version"],
-            "license": crate["license"],
-            # Cargo.lock は target / feature / 依存種別を解決しないので、実際に
-            # コンパイルされるものより多い。断定しないよう出典に書き添える。
-            "source": f"{entry['source']} ({CARGO_LOCK_SCOPE_NOTE})",
-        }
-        for crate in entry["crates"]
-    ]
-
-
 def bundled_crates() -> dict[str, list[dict[str, str]]]:
     """Return the Rust crates linked into each extension module.
 
-    Two sources, in order of preference: the wheel's own PEP 770 SBOM, else the
-    committed Cargo.lock data. Neither carries copyright lines, so those are not
-    transcribed anywhere -- the crates' own license files ship verbatim instead.
+    The source is each wheel's own PEP 770 SBOM. It carries no copyright lines,
+    so those are not transcribed anywhere -- the crates' own license files ship
+    verbatim instead.
     """
-    return {
-        package: wheel_declared_crates(package) or cargo_lock_declared_crates(package)
-        for package in RUST_EXTENSION_PACKAGES
-    }
+    return {package: wheel_declared_crates(package) for package in RUST_EXTENSION_PACKAGES}
 
 
 def verify_rust_extensions_declare_their_crates(crates: dict[str, list[dict[str, str]]]) -> None:
     """Fail when a Rust extension contributes no crates to the disclosure.
 
-    Both sources are silent on failure -- a wheel that stops shipping its SBOM,
-    or a cargo-lock-crates.json entry that goes missing, would simply produce an
-    empty list. Counting per package matters: an aggregate "at least one crate"
+    The SBOM source is silent on failure -- a wheel that stops shipping its
+    SBOM would simply produce an empty list. Counting per package matters: an aggregate "at least one crate"
     check lets one extension's crates mask the other's absence.
     """
     empty = sorted(package for package, found in crates.items() if not found)
@@ -1092,10 +1070,9 @@ def verify_rust_extensions_declare_their_crates(crates: dict[str, list[dict[str,
         raise RuntimeError(
             "These Rust extensions contribute no crates to the disclosure:\n"
             + "".join(f"  - {package}\n" for package in empty)
-            + "\nTheir own license does not cover the crates linked into the binary. Either\n"
-            "the wheel stopped shipping a PEP 770 SBOM, or apps/licenses/"
-            f"{CARGO_LOCK_CRATES_FILE}\nneeds regenerating with "
-            "scripts/collect_rust_crate_notices.py."
+            + "\nTheir own license does not cover the crates linked into the binary, and\n"
+            "the installed wheel ships no PEP 770 SBOM to list them. Find another source\n"
+            "for the crate list before shipping this version."
         )
 
 
@@ -1579,9 +1556,6 @@ def render_notices(
         "crates may point at the same path.",
         "",
         "They are all permissively licensed; the build fails if that stops being true.",
-        "A crate list taken from a Cargo.lock is a conservative superset of what is",
-        "actually compiled in -- r-efi, for instance, only builds for UEFI targets --",
-        "because a lockfile covers every target, feature and dependency kind at once.",
         "",
     ]
     notice_paths = crate_notice_paths(crates)
