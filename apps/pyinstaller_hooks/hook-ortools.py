@@ -1,7 +1,7 @@
 """Bundle the shared libraries of the ortools wheel into frozen builds.
 
-ortools 9.15 の Windows wheel は ortools/.libs/ に共有 DLL（ortools.dll、
-libscip.dll、highs.dll ほか）を置き、ortools/__init__.py が実行時に
+ortools 10.0.0rc1 の Windows wheel は ortools/.libs/ に共有 DLL（ortools_core.dll、
+ortools.dll、libscip.dll、highs.dll ほか）を置き、ortools/__init__.py が実行時に
 os.path.dirname(__file__)/.libs から ctypes.WinDLL でプリロードする。
 DLL が見つからない場合は黙ってスキップするため、PyInstaller が .libs を
 集めないと拡張モジュール（cp_model_helper など）の import が

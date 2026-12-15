@@ -74,7 +74,8 @@ def test_pandas_str_cast():
     """
     data = {"name": ["Alice", "Bob", "Charlie", "David", None]}
     df = pd.DataFrame(data)
-    assert df["name"].dtype == "object"
+    # pandas 3 から文字列の列は object ではなく str dtype になる。
+    assert pd.api.types.is_string_dtype(df["name"])
     with pytest.raises(ValueError):
         df["name"] = df["name"].astype(float)
 
