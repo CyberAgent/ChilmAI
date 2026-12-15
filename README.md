@@ -87,7 +87,7 @@ Python API のサンプルは [インストールと実行](https://cyberagent.g
 
 ## コントリビューション
 
-バグ報告、機能提案、ドキュメント改善、Pull Request を歓迎します。参加方法は [コントリビューション](https://cyberagent.github.io/ChilmAI/development/contributing/) を参照してください。コミュニティでのやり取りには [行動規範](CODE_OF_CONDUCT.md)（[日本語訳](https://cyberagent.github.io/ChilmAI/development/code-of-conduct/)）が適用されます。セキュリティ上の懸念は公開 Issue に投稿せず、[セキュリティ](https://cyberagent.github.io/ChilmAI/reference/security/) に記載された方法で報告してください。
+バグ報告、機能提案、ドキュメント改善の Issue を歓迎します。Pull Request を作成できるのはリポジトリのコラボレーターのみです。参加方法は [コントリビューション](https://cyberagent.github.io/ChilmAI/development/contributing/) を参照してください。コミュニティでのやり取りには [行動規範](CODE_OF_CONDUCT.md)（[日本語訳](https://cyberagent.github.io/ChilmAI/development/code-of-conduct/)）が適用されます。セキュリティ上の懸念は公開 Issue に投稿せず、[セキュリティ](https://cyberagent.github.io/ChilmAI/reference/security/) に記載された方法で報告してください。
 
 ## ライセンス
 
