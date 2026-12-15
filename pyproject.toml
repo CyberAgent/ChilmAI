@@ -32,16 +32,17 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    # numpy 2.5 以降は Python 3.12+ 専用のため、3.11 を含むサポート範囲に
-    # cp314 ホイールまで揃う 2.4 系を使う（cp315 ホイールは 2.5.2 以降のみ）。
-    'numpy==2.4.6',
+    # numpy 2.5 以降は Python 3.12+ 専用で、cp315 ホイールは 2.5.2 以降にしかない。
+    # 3.11 と 3.15 を両方サポートするため、Python のバージョンで分ける。
+    'numpy==2.4.6; python_version < "3.12"',
+    'numpy==2.5.5; python_version >= "3.12"',
     'pandera==0.32.1',
     'openpyxl==3.1.5',
-    'python-calamine==0.8.2',
-    'ortools==9.15.6755',
-    # pandas 3.x は Copy-on-Write や文字列 dtype 既定化など破壊的変更が大きいため、
-    # cp314 ホイールのある 2.x 最終系に留める。
-    'pandas==2.3.3',
+    'python-calamine==0.10.0',
+    # cp315 ホイールは 10.0 系にしかない。10.0 の正式版が出たら差し替える。
+    'ortools==10.0.0rc1',
+    # cp315 ホイールは 3.0.6 以降にしかないため 3.x 系を使う。
+    'pandas==3.1.2',
     'xlsxwriter==3.2.0',
     'tqdm==4.66.5',
     'fastapi==0.139.0',

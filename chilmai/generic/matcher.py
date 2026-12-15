@@ -84,9 +84,10 @@ class CpSatMatcher:
         children = children_df.copy().reset_index(drop=False).rename(columns={"index": "_input_order"})
         daycares = daycares_df.copy()
 
-        child_mapper = _IdMapper(children["child_id"].astype(str).tolist())
-        household_mapper = _IdMapper(children["household_id"].astype(str).tolist())
-        daycare_mapper = _IdMapper(daycares["daycare_id"].astype(str).tolist())
+        # pandas 3 の astype(str) は欠損値を NaN のまま残すため、map(str) で必ず文字列にする。
+        child_mapper = _IdMapper(children["child_id"].map(str).tolist())
+        household_mapper = _IdMapper(children["household_id"].map(str).tolist())
+        daycare_mapper = _IdMapper(daycares["daycare_id"].map(str).tolist())
 
         children["child_id"] = child_mapper.apply_series(children["child_id"])
         children["household_id"] = household_mapper.apply_series(children["household_id"])

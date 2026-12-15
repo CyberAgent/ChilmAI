@@ -217,7 +217,7 @@ class FamilyPrefBuilder:
                 norm_id = cls._norm_id
                 hh_id_normed = norm_id(str(household_id))
                 hh_combo = combination_df[
-                    combination_df["household_id"].astype(str).map(norm_id) == hh_id_normed
+                    combination_df["household_id"].map(str).map(norm_id) == hh_id_normed
                 ]
                 if not hh_combo.empty:
                     # 組み合わせファイルに記載のある世帯 → 直接セット
