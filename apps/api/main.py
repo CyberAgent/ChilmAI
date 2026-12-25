@@ -10,7 +10,7 @@ from collections.abc import Iterator, Mapping
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Callable, Literal
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, unquote
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -26,6 +26,7 @@ from apps.api.customization import (
     neutralize_formulas,
     parse_params,
 )
+from apps.api.security import LocalHostMiddleware, check_same_origin
 from apps.version import CHILMAI_VERSION
 from chilmai.algorithm.cp_use_transfer.CP_algo import OptimizationFailureError
 from chilmai.generic.column_mapper import detect_section
@@ -59,6 +60,7 @@ app = FastAPI(
     openapi_tags=OPENAPI_TAGS,
     redoc_url=None,
 )
+app.add_middleware(LocalHostMiddleware, configured_host=os.getenv("CHILMAI_HOST", ""))
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
@@ -603,18 +605,6 @@ class ConfigResponse(BaseModel):
     )
 
 
-def _check_same_origin(request: Request) -> None:
-    origin = request.headers.get("origin", "")
-    referer = request.headers.get("referer", "")
-    host = request.headers.get("host", "")
-    source = origin or referer
-    if not source or not host:
-        return
-    parsed = urlparse(source)
-    if parsed.scheme not in ("http", "https") or parsed.netloc != host:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-
 @app.get("/", response_class=HTMLResponse, summary="Web UI トップ画面", include_in_schema=False)
 def top(request: Request):
     config_display = _get_config_display()
@@ -636,7 +626,7 @@ def top(request: Request):
     include_in_schema=False,
 )
 def reset_config(request: Request) -> RedirectResponse:
-    _check_same_origin(request)
+    check_same_origin(request)
     config_store.reset_active()
     return RedirectResponse(url="/settings", status_code=303)
 
@@ -726,7 +716,9 @@ def get_config() -> ConfigResponse:
     summary="列名マッピングを更新",
     description="アクティブプロファイルの列名マッピングを保存し、保存後の設定を返します。",
 )
-def set_config(config: ConfigResponse) -> ConfigResponse:
+def set_config(config: ConfigResponse, request: Request) -> ConfigResponse:
+    # JSON API は Origin / Referer を送らないプログラムからも利用する。
+    check_same_origin(request, allow_missing=True)
     saved = config_store.save(config.model_dump())
     return ConfigResponse(**saved)
 
@@ -1101,6 +1093,7 @@ async def htmx_analyze_columns(
     include_in_schema=False,
 )
 async def htmx_config(request: Request):
+    check_same_origin(request)
     form = await request.form()
     current = config_store.load()
     updated = {
@@ -1161,7 +1154,7 @@ def _profile_redirect(*, message: str | None = None, error: str | None = None) -
 
 
 def _run_profile_action(request: Request, action: Callable[[], str]) -> RedirectResponse:
-    _check_same_origin(request)
+    check_same_origin(request)
     try:
         message = action()
     except ValueError as e:

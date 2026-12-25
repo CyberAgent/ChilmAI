@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import re
+from functools import partial
 from typing import ClassVar
 
 import openpyxl
@@ -11,7 +12,7 @@ import pandas as pd
 import pytest
 
 fastapi = pytest.importorskip("fastapi")
-from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient as FastAPITestClient  # noqa: E402
 
 import apps.api.main as api_main  # noqa: E402
 import apps.api.customization as customization_module  # noqa: E402
@@ -29,6 +30,8 @@ from chilmai.generic.service import MatchingService  # noqa: E402
 from examples.sample_web_customization import SampleWebCustomization  # noqa: E402
 
 SAMPLE_SPEC = "examples.sample_web_customization:SampleWebCustomization"
+
+TestClient = partial(FastAPITestClient, base_url="http://127.0.0.1:8501")
 
 
 def _children_csv() -> bytes:
