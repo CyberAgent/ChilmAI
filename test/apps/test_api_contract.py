@@ -590,7 +590,9 @@ def test_htmx_config_normalizes_default_port(scheme, port):
         assert resp.status_code == 200
 
     for other_port in (0, 8501):
-        resp = client.post("/htmx/config", data=data, headers={"origin": f"{scheme}://localhost:{other_port}"})
+        resp = client.post(
+            "/htmx/config", data=data, headers={"origin": f"{scheme}://localhost:{other_port}"}
+        )
         assert resp.status_code == 403
 
 
