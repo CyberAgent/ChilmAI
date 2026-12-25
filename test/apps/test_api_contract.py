@@ -555,6 +555,10 @@ def test_reset_config_rejects_cross_origin():
         {"referer": "https://external.example/"},
         {"origin": "https://127.0.0.1:8501"},
         {"origin": "http://127.0.0.1:8502"},
+        {"origin": "http://127.0.0.1"},
+        {"origin": "http://127.0.0.1:0"},
+        {"origin": "http://127.0.0.1:65536"},
+        {"origin": "http://user@127.0.0.1:8501"},
         {"origin": "http://["},
     ],
 )
@@ -572,6 +576,22 @@ def test_htmx_config_saves_from_settings(headers):
     resp = client.post("/htmx/config", data={"children__score": "合計点"}, headers=headers)
     assert resp.status_code == 200
     assert client.get("/config").json()["children"]["score"] == "合計点"
+
+
+@pytest.mark.parametrize("scheme, port", [("http", 80), ("https", 443)])
+def test_htmx_config_normalizes_default_port(scheme, port):
+    client = FastAPITestClient(app, base_url=f"{scheme}://localhost")
+    data = {"children__score": "合計点"}
+    for host, origin in [
+        (f"localhost:{port}", f"{scheme}://localhost"),
+        ("localhost", f"{scheme}://localhost:{port}"),
+    ]:
+        resp = client.post("/htmx/config", data=data, headers={"host": host, "origin": origin})
+        assert resp.status_code == 200
+
+    for other_port in (0, 8501):
+        resp = client.post("/htmx/config", data=data, headers={"origin": f"{scheme}://localhost:{other_port}"})
+        assert resp.status_code == 403
 
 
 def test_config_api_rejects_cross_origin():

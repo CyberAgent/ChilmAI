@@ -35,6 +35,16 @@ class LocalHostMiddleware:
         await self.app(scope, receive, send)
 
 
+def _origin(url: str) -> tuple[str, str, int]:
+    parsed = urlsplit(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None:
+        raise ValueError("Invalid HTTP origin")
+    port = parsed.port
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
+    return parsed.scheme, parsed.hostname, port
+
+
 def check_same_origin(request: Request, *, allow_missing: bool = False) -> None:
     sources = request.headers.getlist("origin") or request.headers.getlist("referer")
     if not sources and allow_missing:
@@ -42,8 +52,9 @@ def check_same_origin(request: Request, *, allow_missing: bool = False) -> None:
     if len(sources) != 1:
         raise HTTPException(status_code=403, detail="Forbidden")
     try:
-        source = urlsplit(sources[0])
+        source = _origin(sources[0])
+        target = _origin(str(request.url))
     except ValueError as exc:
         raise HTTPException(status_code=403, detail="Forbidden") from exc
-    if source.scheme != request.url.scheme or source.netloc.lower() != request.headers["host"].lower():
+    if source != target:
         raise HTTPException(status_code=403, detail="Forbidden")
