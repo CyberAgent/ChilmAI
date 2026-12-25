@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import re
+from functools import partial
 from unittest.mock import patch
 
 import openpyxl
@@ -11,10 +12,13 @@ import openpyxl
 import pytest
 
 fastapi = pytest.importorskip("fastapi")
-from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient as FastAPITestClient  # noqa: E402
 
 from apps.api.main import _infer_file_format_from_filename, app  # noqa: E402
 from chilmai.generic.error_codes import ChilmError, ErrorCode  # noqa: E402
+
+LOCAL_ORIGIN = "http://127.0.0.1:8501"
+TestClient = partial(FastAPITestClient, base_url=LOCAL_ORIGIN)
 
 
 def _children_csv() -> bytes:
@@ -429,9 +433,7 @@ def test_htmx_match_solver_error_renders_match_error_template():
     from chilmai.algorithm.cp_use_transfer.CP_algo import OptimizationFailureError
 
     client = TestClient(app)
-    with patch(
-        "apps.api.main.matching_service.match", side_effect=OptimizationFailureError("テストエラー")
-    ):
+    with patch("apps.api.main.MatchingService.match", side_effect=OptimizationFailureError("テストエラー")):
         resp = client.post(
             "/htmx/match",
             files={
@@ -528,7 +530,7 @@ def test_reset_config_resets_active_profile_and_redirects():
     """POST /config/reset がアクティブプロファイルをデフォルト値に戻し /settings へ 303 リダイレクトする。"""
     client = TestClient(app, follow_redirects=False)
     with patch("apps.api.main.config_store.reset_active") as mock_reset:
-        resp = client.post("/config/reset")
+        resp = client.post("/config/reset", headers={"origin": LOCAL_ORIGIN})
         mock_reset.assert_called_once_with()
     assert resp.status_code == 303
     assert resp.headers["location"] == "/settings"
@@ -542,6 +544,88 @@ def test_reset_config_rejects_cross_origin():
         headers={"origin": "https://evil.example.com", "host": "localhost:8501"},
     )
     assert resp.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"origin": "null"},
+        {"origin": "https://external.example", "referer": LOCAL_ORIGIN + "/settings"},
+        {"referer": "https://external.example/"},
+        {"origin": "https://127.0.0.1:8501"},
+        {"origin": "http://127.0.0.1:8502"},
+        {"origin": "http://127.0.0.1"},
+        {"origin": "http://127.0.0.1:0"},
+        {"origin": "http://127.0.0.1:65536"},
+        {"origin": "http://user@127.0.0.1:8501"},
+        {"origin": "http://["},
+    ],
+)
+def test_htmx_config_rejects_untrusted_source_without_saving(headers):
+    client = TestClient(app)
+    before = client.get("/config").json()
+    resp = client.post("/htmx/config", data={"children__score": "変更後"}, headers=headers)
+    assert resp.status_code == 403
+    assert client.get("/config").json() == before
+
+
+@pytest.mark.parametrize("headers", [{"origin": LOCAL_ORIGIN}, {"referer": LOCAL_ORIGIN + "/settings"}])
+def test_htmx_config_saves_from_settings(headers):
+    client = TestClient(app)
+    resp = client.post("/htmx/config", data={"children__score": "合計点"}, headers=headers)
+    assert resp.status_code == 200
+    assert client.get("/config").json()["children"]["score"] == "合計点"
+
+
+@pytest.mark.parametrize("scheme, port", [("http", 80), ("https", 443)])
+def test_htmx_config_normalizes_default_port(scheme, port):
+    client = FastAPITestClient(app, base_url=f"{scheme}://localhost")
+    data = {"children__score": "合計点"}
+    for host, origin in [
+        (f"localhost:{port}", f"{scheme}://localhost"),
+        ("localhost", f"{scheme}://localhost:{port}"),
+    ]:
+        resp = client.post("/htmx/config", data=data, headers={"host": host, "origin": origin})
+        assert resp.status_code == 200
+
+    for other_port in (0, 8501):
+        resp = client.post(
+            "/htmx/config", data=data, headers={"origin": f"{scheme}://localhost:{other_port}"}
+        )
+        assert resp.status_code == 403
+
+
+def test_config_api_rejects_cross_origin():
+    client = TestClient(app)
+    before = client.get("/config").json()
+    updated = {**before, "children": {"score": "変更後"}}
+    resp = client.post("/config", json=updated, headers={"origin": "https://external.example"})
+    assert resp.status_code == 403
+    assert client.get("/config").json() == before
+
+
+def test_untrusted_host_rejected_even_when_origin_matches():
+    origin = "http://external.example:8501"
+    client = FastAPITestClient(app, base_url=origin)
+    assert client.get("/config").status_code == 400
+    resp = client.post("/htmx/config", data={"children__score": "変更後"}, headers={"origin": origin})
+    assert resp.status_code == 400
+
+
+@pytest.mark.parametrize("host", ["localhost:8501", "127.0.0.1", "[::1]:8501"])
+def test_loopback_hosts_allowed(host):
+    assert TestClient(app).get("/config", headers={"host": host}).status_code == 200
+
+
+@pytest.mark.parametrize("configured_host, expected", [("ui.example", 200), ("0.0.0.0", 400), ("::", 400)])
+def test_configured_host_is_not_a_wildcard(configured_host, expected):
+    from apps.api.security import LocalHostMiddleware
+
+    local_app = fastapi.FastAPI()
+    local_app.add_middleware(LocalHostMiddleware, configured_host=configured_host)
+    client = FastAPITestClient(local_app, base_url="http://ui.example:8501")
+    assert client.get("/openapi.json").status_code == expected
 
 
 def test_config_roundtrip():
@@ -576,7 +660,7 @@ def test_htmx_match_solver_error_shows_error_code():
     client = TestClient(app)
     err = OptimizationFailureError("マッチングが実行不可能です")
     err.code = ErrorCode.SOLVER_INFEASIBLE
-    with patch("apps.api.main.matching_service.match", side_effect=err):
+    with patch("apps.api.main.MatchingService.match", side_effect=err):
         resp = client.post(
             "/htmx/match",
             files={
@@ -610,7 +694,7 @@ def test_match_endpoint_config_error_returns_config_type():
 
     client = TestClient(app)
     err = ChilmError("出力列名の設定が重複しています", code=ErrorCode.DUPLICATE_OUTPUT_COL_NAMES)
-    with patch("apps.api.main.matching_service.match", side_effect=err):
+    with patch("apps.api.main.MatchingService.match", side_effect=err):
         resp = client.post(
             "/match",
             files={
@@ -707,7 +791,7 @@ def profiles_client(tmp_path, monkeypatch):
 
     store = ConfigStore(tmp_path / "config.json")
     monkeypatch.setattr(api_main, "config_store", store)
-    client = TestClient(api_main.app, follow_redirects=False)
+    client = TestClient(api_main.app, follow_redirects=False, headers={"origin": LOCAL_ORIGIN})
     return client, store
 
 
