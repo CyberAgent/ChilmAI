@@ -9,21 +9,17 @@ and cargo-crate-notices.json records which crate maps to which file. Why the
 generic SPDX texts cannot stand in for these, and why the texts are deduplicated,
 are in apps/licenses/README.md.
 
-It also records pydantic-core's crate list, because that wheel ships no PEP 770
-SBOM and its crates would otherwise be absent from the inventory entirely. That
-list comes from the upstream Cargo.lock, which is a *conservative superset* of
-what gets compiled in -- see CARGO_LOCK_SOURCES.
-
 Which crates get fetched
 ------------------------
-The union of:
+The union of the PEP 770 SBOMs of pydantic-core and python-calamine, for every
+platform we build or test on. A wheel's SBOM is per-platform, so generating
+from only the local wheel would miss windows-link on a macOS run and the build
+would then fail on Windows. Fetching the union keeps one regeneration valid
+everywhere; a stored file for a crate we do not ship is harmless.
 
-  * pydantic-core's Cargo.lock (platform-independent).
-  * python-calamine's PEP 770 SBOM, for every platform we build or test on.
-    A wheel's SBOM is per-platform, so generating from only the local wheel
-    would miss windows-link on a macOS run and the build would then fail on
-    Windows. Fetching the union keeps one regeneration valid everywhere;
-    a stored file for a crate we do not ship is harmless.
+pydantic-core used to ship no SBOM, so its crates were read from the upstream
+Cargo.lock instead. The 2.50.5 wheels carry a PEP 770 SBOM, so both packages
+now go through the same path.
 
 Failures are fatal: nothing is written unless every crate resolved. A partial
 run would silently drop attribution.
@@ -34,7 +30,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import re
 import shutil
 import sys
 import tarfile
@@ -49,14 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LICENSE_DIR = ROOT / "apps" / "licenses"
 CARGO_DIR = LICENSE_DIR / "cargo"
 CRATE_MANIFEST = LICENSE_DIR / "cargo-crate-notices.json"
-CARGO_LOCK_OUTPUT = LICENSE_DIR / "cargo-lock-crates.json"
 
 USER_AGENT = "ChilmAI-license-audit (https://github.com/CyberAgent/ChilmAI)"
-
-# SBOM を同梱していない Rust 拡張。上流のリリースタグの Cargo.lock を見る。
-CARGO_LOCK_SOURCES = {
-    "pydantic-core": "https://raw.githubusercontent.com/pydantic/pydantic-core/v{version}/Cargo.lock",
-}
 
 # SBOM を同梱している Rust 拡張と、条文を集めるべきプラットフォーム。
 # 配布は Windows だけだが、テストは Linux / macOS でも SBOM を組み立てるので
@@ -64,9 +53,9 @@ CARGO_LOCK_SOURCES = {
 #   win_amd64            リリースする Windows 配布物
 #   macosx_11_0_arm64    maintainer の手元
 #   manylinux_2_17_x86_64  CI の ubuntu-latest
-# manylinux は "manylinux_2_17_x86_64.manylinux2014_x86_64" のような複合タグに
-# なるので、末尾一致ではなく部分一致で探す。
-SBOM_PACKAGES = ("python-calamine",)
+# manylinux は "manylinux2014_x86_64.manylinux_2_17_x86_64" のような複合タグに
+# なり、並び順も版によって変わるので、"." で分けて個々のタグとして照合する。
+SBOM_PACKAGES = ("pydantic-core", "python-calamine")
 SBOM_PLATFORM_TAGS = ("win_amd64", "macosx_11_0_arm64", "manylinux_2_17_x86_64")
 SBOM_PYTHON_TAG = "cp311"
 
@@ -74,7 +63,6 @@ LICENSE_FILE_PREFIXES = ("LICENSE", "LICENCE", "NOTICE", "COPYRIGHT")
 # 条文は cargo/<sha256 先頭 PREFIX_LENGTH 桁>/<ファイル名> に置く。80 件強に対して
 # 48 bit なので衝突はまず起きないが、起きたら検出して落とす（下記）。
 PREFIX_LENGTH = 12
-LOCK_ENTRY = re.compile(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"')
 
 
 class ResolutionError(Exception):
@@ -106,24 +94,6 @@ def installed_version(package: str) -> str:
         raise ResolutionError(f"{package} is not installed; run `uv sync --extra package` first") from error
 
 
-def cargo_lock_crates(package: str, version: str) -> list[dict[str, str]]:
-    """Return the crate list from the upstream Cargo.lock, licensed via crates.io."""
-    lock = fetch(CARGO_LOCK_SOURCES[package].format(version=version)).decode("utf-8")
-    crates = []
-    for name, crate_version in sorted(set(LOCK_ENTRY.findall(lock))):
-        if name == package:
-            continue
-        payload = json.loads(fetch(f"https://crates.io/api/v1/crates/{name}/{crate_version}"))
-        expression = payload["version"].get("license")
-        if not expression:
-            # 空欄のまま出すと、検査が「宣言なし」を見逃せなくなる。
-            raise ResolutionError(f"{name} {crate_version} declares no license on crates.io")
-        crates.append({"name": name, "version": crate_version, "license": expression})
-    if not crates:
-        raise ResolutionError(f"parsed no packages out of {package}'s Cargo.lock")
-    return crates
-
-
 def sbom_crates(package: str, version: str) -> set[tuple[str, str]]:
     """Return every (crate, version) any platform's wheel declares in its SBOM."""
     payload = json.loads(fetch(f"https://pypi.org/pypi/{package}/{version}/json"))
@@ -132,7 +102,9 @@ def sbom_crates(package: str, version: str) -> set[tuple[str, str]]:
         matches = [
             entry
             for entry in payload["urls"]
-            if f"-{platform_tag}" in entry["filename"] and f"-{SBOM_PYTHON_TAG}-" in entry["filename"]
+            if entry["filename"].endswith(".whl")
+            and f"-{SBOM_PYTHON_TAG}-" in entry["filename"]
+            and platform_tag in entry["filename"].removesuffix(".whl").rsplit("-", 1)[1].split(".")
         ]
         if not matches:
             raise ResolutionError(
@@ -168,28 +140,15 @@ def crate_license_files(name: str, version: str) -> dict[str, bytes]:
 
 def main() -> int:
     try:
-        # 1. SBOM を持たないパッケージのクレート一覧（+ ライセンス式）。
-        lock_data = {}
+        # 1. SBOM を持つパッケージは、全プラットフォーム分の union を取る。
         wanted: set[tuple[str, str]] = set()
-        for package in CARGO_LOCK_SOURCES:
-            version = installed_version(package)
-            crates = cargo_lock_crates(package, version)
-            lock_data[package] = {
-                "version": version,
-                "source": CARGO_LOCK_SOURCES[package].format(version=version),
-                "crates": crates,
-            }
-            wanted.update((crate["name"], crate["version"]) for crate in crates)
-            print(f"{package} {version}: {len(crates)} crates from Cargo.lock", file=sys.stderr)
-
-        # 2. SBOM を持つパッケージは、全プラットフォーム分の union を取る。
         for package in SBOM_PACKAGES:
             version = installed_version(package)
             crates = sbom_crates(package, version)
             wanted.update(crates)
             print(f"{package} {version}: {len(crates)} crates from SBOMs", file=sys.stderr)
 
-        # 3. 各クレートの条文を原文のまま集める。
+        # 2. 各クレートの条文を原文のまま集める。
         print(f"fetching license files for {len(wanted)} crates...", file=sys.stderr)
         collected: dict[tuple[str, str], dict[str, bytes]] = {}
         for name, version in sorted(wanted):
@@ -245,23 +204,6 @@ def main() -> int:
         + "\n",
         encoding="utf-8",
     )
-    CARGO_LOCK_OUTPUT.write_text(
-        json.dumps(
-            {
-                "_comment": (
-                    "Generated by scripts/collect_rust_crate_notices.py. A Cargo.lock records "
-                    "the union of all targets, features and dependency kinds, so each crate "
-                    "list is a conservative superset of what is compiled into the shipped wheel."
-                ),
-                "packages": lock_data,
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-
     textless = [key for key, files in manifest.items() if not files]
     referenced = sum(len(files) for files in manifest.values())
     on_disk = len({path for files in manifest.values() for path in files})

@@ -8,6 +8,10 @@
     "aho-corasick 1.1.3": [
       "0f96a83840e1/LICENSE-MIT"
     ],
+    "arrayvec 0.7.8": [
+      "a60eea817514/LICENSE-APACHE",
+      "4da95ec4ecb6/LICENSE-MIT"
+    ],
     "atoi_simd 0.18.1": [
       "18d98423c078/LICENSE-APACHE",
       "f155f18a8148/LICENSE-MIT"
@@ -20,9 +24,13 @@
       "a60eea817514/LICENSE-APACHE",
       "27995d58ad5c/LICENSE-MIT"
     ],
-    "base64 0.22.1": [
+    "base64 0.23.1": [
       "a60eea817514/LICENSE-APACHE",
-      "0dd882e53de1/LICENSE-MIT"
+      "ab499c75a0f0/LICENSE-MIT"
+    ],
+    "bitflags 2.13.2": [
+      "a60eea817514/LICENSE-APACHE",
+      "6485b8ed310d/LICENSE-MIT"
     ],
     "bitflags 2.9.1": [
       "a60eea817514/LICENSE-APACHE",
@@ -42,25 +50,25 @@
     "byteorder 1.5.0": [
       "0f96a83840e1/LICENSE-MIT"
     ],
-    "calamine 0.36.0": [
+    "calamine 0.38.0": [
       "f0cf9b1c62bb/LICENSE-MIT.md"
-    ],
-    "cc 1.0.101": [
-      "a60eea817514/LICENSE-APACHE",
-      "378f5840b258/LICENSE-MIT"
     ],
     "cfg-if 1.0.0": [
       "a60eea817514/LICENSE-APACHE",
       "378f5840b258/LICENSE-MIT"
     ],
-    "cfg-if 1.0.4": [
+    "cfg-if 1.0.5": [
       "a60eea817514/LICENSE-APACHE",
       "378f5840b258/LICENSE-MIT"
+    ],
+    "cfg_aliases 0.2.2": [
+      "31b94860253d/LICENSE",
+      "1e2b7ade3fb2/NOTICES.md"
     ],
     "chrono 0.4.45": [
       "946c9835d803/LICENSE.txt"
     ],
-    "codepage 0.1.2": [
+    "codepage 0.1.3": [
       "9cd0dc38d189/COPYRIGHT",
       "cfc7749b96f6/LICENSE-APACHE",
       "3fa4ca83dcc9/LICENSE-MIT"
@@ -69,7 +77,11 @@
       "a60eea817514/LICENSE-APACHE",
       "62065228e42c/LICENSE-MIT"
     ],
-    "crc32fast 1.5.0": [
+    "core_detect 1.0.0": [
+      "769f80b5bcb4/LICENSE-APACHE",
+      "8569ebf6bf52/LICENSE-MIT"
+    ],
+    "crc32fast 1.5.4": [
       "c6596eb7be85/LICENSE-APACHE",
       "61d383b05b87/LICENSE-MIT"
     ],
@@ -81,7 +93,7 @@
       "a60eea817514/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "encoding_rs 0.8.35": [
+    "encoding_rs 0.8.44": [
       "11789f45bb18/COPYRIGHT",
       "cfc7749b96f6/LICENSE-APACHE",
       "3fa4ca83dcc9/LICENSE-MIT",
@@ -90,19 +102,22 @@
     "enum_dispatch 0.3.13": [
       "1e5d3ddaf5cb/LICENSE"
     ],
-    "equivalent 1.0.2": [
+    "equivalent 1.0.3": [
       "a60eea817514/LICENSE-APACHE",
       "7365cc8878a1/LICENSE-MIT"
     ],
-    "fast-float2 0.2.3": [
+    "fast-float2 0.2.4": [
       "2aec41511a02/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "flate2 1.1.9": [
+    "flate2 1.1.10": [
       "a60eea817514/LICENSE-APACHE",
       "025436edff4c/LICENSE-MIT"
     ],
-    "form_urlencoded 1.2.1": [
+    "foldhash 0.2.0": [
+      "b1181a40b2a7/LICENSE"
+    ],
+    "form_urlencoded 1.2.2": [
       "a60eea817514/LICENSE-APACHE",
       "20c7855c364d/LICENSE-MIT"
     ],
@@ -112,6 +127,10 @@
     "getrandom 0.3.3": [
       "aaff376532ea/LICENSE-APACHE",
       "29e9fe5074bd/LICENSE-MIT"
+    ],
+    "getrandom 0.4.3": [
+      "aaff376532ea/LICENSE-APACHE",
+      "523a42c25d24/LICENSE-MIT"
     ],
     "hashbrown 0.17.1": [
       "a60eea817514/LICENSE-APACHE",
@@ -171,40 +190,40 @@
       "a60eea817514/LICENSE-APACHE",
       "ecc269ef87fd/LICENSE-MIT"
     ],
-    "indoc 2.0.5": [
-      "62c7a1e35f56/LICENSE-APACHE",
-      "23f18e03dc49/LICENSE-MIT"
+    "indexmap 2.14.2": [
+      "a60eea817514/LICENSE-APACHE",
+      "ecc269ef87fd/LICENSE-MIT"
     ],
     "itoa 1.0.11": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "jiter 0.11.1": [
+    "jiter 0.19.0": [
       "7c7134b9f7b9/LICENSE"
     ],
     "js-sys 0.3.77": [
       "a60eea817514/LICENSE-APACHE",
       "378f5840b258/LICENSE-MIT"
     ],
-    "lexical-parse-float 1.0.5": [
+    "lexical-parse-float 1.0.6": [
       "8173d5c29b4f/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT",
       "99aab70a96f3/LICENSE.md"
     ],
-    "lexical-parse-integer 1.0.5": [
+    "lexical-parse-integer 1.0.6": [
       "8173d5c29b4f/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT",
       "99aab70a96f3/LICENSE.md"
     ],
-    "lexical-util 1.0.6": [
+    "lexical-util 1.0.7": [
       "8173d5c29b4f/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "libc 0.2.155": [
+    "libc 0.2.185": [
       "62c7a1e35f56/LICENSE-APACHE",
-      "a8d47ff51ca2/LICENSE-MIT"
+      "123a331b5dbf/LICENSE-MIT"
     ],
-    "libc 0.2.186": [
+    "libc 0.2.191": [
       "62c7a1e35f56/LICENSE-APACHE",
       "123a331b5dbf/LICENSE-MIT"
     ],
@@ -215,18 +234,26 @@
       "a60eea817514/LICENSE-APACHE",
       "6485b8ed310d/LICENSE-MIT"
     ],
-    "log 0.4.32": [
+    "log 0.4.35": [
       "a60eea817514/LICENSE-APACHE",
       "6485b8ed310d/LICENSE-MIT"
+    ],
+    "lru 0.18.5": [
+      "061dc50af2cd/LICENSE"
     ],
     "memchr 2.7.4": [
       "0f96a83840e1/LICENSE-MIT"
     ],
-    "memchr 2.8.2": [
+    "memchr 2.8.3": [
       "0f96a83840e1/LICENSE-MIT"
     ],
-    "memoffset 0.9.1": [
-      "3234ac558162/LICENSE"
+    "multiversion_no_op 1.0.0": [
+      "d2a809eafabb/COPYRIGHT",
+      "cfc7749b96f6/LICENSE-APACHE",
+      "3fa4ca83dcc9/LICENSE-MIT"
+    ],
+    "nix 0.31.3": [
+      "66e3ee1fa7f9/LICENSE"
     ],
     "num-bigint 0.4.6": [
       "a60eea817514/LICENSE-APACHE",
@@ -256,66 +283,39 @@
       "0d542e0c8804/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "proc-macro2 1.0.106": [
+    "proc-macro2 1.0.107": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "proc-macro2 1.0.86": [
+    "pyo3 0.30.1": [
+      "32c76dbe0e73/LICENSE-APACHE",
+      "afcbe3b2e6b3/LICENSE-MIT"
+    ],
+    "pyo3-build-config 0.30.1": [
+      "32c76dbe0e73/LICENSE-APACHE",
+      "afcbe3b2e6b3/LICENSE-MIT"
+    ],
+    "pyo3-ffi 0.30.1": [
+      "32c76dbe0e73/LICENSE-APACHE",
+      "afcbe3b2e6b3/LICENSE-MIT"
+    ],
+    "pyo3-file 0.18.0": [],
+    "pyo3-macros 0.30.1": [
+      "32c76dbe0e73/LICENSE-APACHE",
+      "afcbe3b2e6b3/LICENSE-MIT"
+    ],
+    "pyo3-macros-backend 0.30.1": [
+      "32c76dbe0e73/LICENSE-APACHE",
+      "afcbe3b2e6b3/LICENSE-MIT"
+    ],
+    "quick-xml 0.42.0": [
+      "f0cf9b1c62bb/LICENSE-MIT.md"
+    ],
+    "quote 1.0.44": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "pyo3 0.26.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3 0.29.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-build-config 0.26.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-build-config 0.29.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-ffi 0.26.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-ffi 0.29.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-file 0.16.0": [],
-    "pyo3-macros 0.26.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-macros 0.29.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-macros-backend 0.26.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "pyo3-macros-backend 0.29.0": [
-      "32c76dbe0e73/LICENSE-APACHE",
-      "afcbe3b2e6b3/LICENSE-MIT"
-    ],
-    "python3-dll-a 0.2.14": [
-      "c760d1f2e461/LICENSE"
-    ],
-    "quick-xml 0.41.0": [
-      "5b2c207dcf57/LICENSE-MIT.md"
-    ],
-    "quote 1.0.36": [
-      "62c7a1e35f56/LICENSE-APACHE",
-      "23f18e03dc49/LICENSE-MIT"
-    ],
-    "quote 1.0.45": [
+    "quote 1.0.47": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
@@ -323,76 +323,76 @@
     "radium 0.7.0": [
       "13f4cc9fbc8d/LICENSE.txt"
     ],
-    "regex 1.12.2": [
+    "regex 1.13.1": [
       "a60eea817514/LICENSE-APACHE",
       "6485b8ed310d/LICENSE-MIT"
     ],
-    "regex-automata 0.4.13": [
+    "regex-automata 0.4.18": [
       "a60eea817514/LICENSE-APACHE",
       "6485b8ed310d/LICENSE-MIT"
     ],
-    "regex-syntax 0.8.5": [
+    "regex-syntax 0.8.11": [
       "a60eea817514/LICENSE-APACHE",
       "6485b8ed310d/LICENSE-MIT",
       "74db5baf44a4/LICENSE-UNICODE"
     ],
-    "rustversion 1.0.17": [
+    "rustversion 1.0.23": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "rustversion 1.0.22": [
+    "scopeguard 1.2.0": [
+      "a60eea817514/LICENSE-APACHE",
+      "fb77f0a9c53e/LICENSE-MIT"
+    ],
+    "serde 1.0.229": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "ryu 1.0.18": [
-      "62c7a1e35f56/LICENSE-APACHE",
-      "c9bff7573892/LICENSE-BOOST"
-    ],
-    "serde 1.0.228": [
+    "serde_core 1.0.229": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "serde_core 1.0.228": [
+    "serde_derive 1.0.229": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "serde_derive 1.0.228": [
+    "serde_json 1.0.151": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "serde_json 1.0.145": [
-      "62c7a1e35f56/LICENSE-APACHE",
-      "23f18e03dc49/LICENSE-MIT"
-    ],
-    "simd-adler32 0.3.9": [
+    "simd-adler32 0.3.10": [
       "42a35170233e/LICENSE.md"
     ],
-    "smallvec 1.15.1": [
+    "simdutf8 0.1.5": [
+      "0cec06e0e55f/LICENSE-Apache",
+      "1847e0e06981/LICENSE-MIT"
+    ],
+    "smallvec 1.16.2": [
       "a60eea817514/LICENSE-APACHE",
       "0b28172679e0/LICENSE-MIT"
     ],
-    "speedate 0.17.0": [
+    "speedate 0.18.0": [
       "2afdd30d54b4/LICENSE"
     ],
     "stable_deref_trait 1.2.0": [
       "a60eea817514/LICENSE-APACHE",
       "5e05b024f653/LICENSE-MIT"
     ],
-    "static_assertions 1.1.0": [
-      "cfc7749b96f6/LICENSE-APACHE",
-      "ea084a2373eb/LICENSE-MIT"
-    ],
-    "strum 0.27.2": [
+    "strum 0.28.0": [
       "8bce3b45e49e/LICENSE"
     ],
-    "strum_macros 0.27.2": [
+    "strum_macros 0.28.0": [
       "8bce3b45e49e/LICENSE"
     ],
-    "syn 2.0.118": [
+    "syn 2.0.82": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
-    "syn 2.0.82": [
+    "syn 3.0.6": [
+      "62c7a1e35f56/LICENSE-APACHE",
+      "23f18e03dc49/LICENSE-MIT"
+    ],
+    "syn 3.0.9": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
@@ -402,7 +402,7 @@
     "tap 1.0.1": [
       "8b4e95f5cf0d/LICENSE.txt"
     ],
-    "target-lexicon 0.13.2": [
+    "target-lexicon 0.13.4": [
       "268872b9816f/LICENSE"
     ],
     "target-lexicon 0.13.5": [
@@ -411,7 +411,7 @@
     "tinystr 0.7.6": [
       "f367c1b8e1aa/LICENSE"
     ],
-    "typed-path 0.12.3": [
+    "typed-path 0.13.0": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT"
     ],
@@ -420,18 +420,14 @@
       "23f18e03dc49/LICENSE-MIT",
       "68f5b9f5ea36/LICENSE-UNICODE"
     ],
-    "unicode-ident 1.0.24": [
+    "unicode-ident 1.0.27": [
       "62c7a1e35f56/LICENSE-APACHE",
       "23f18e03dc49/LICENSE-MIT",
       "f7db81051789/LICENSE-UNICODE"
     ],
-    "unindent 0.2.3": [
-      "62c7a1e35f56/LICENSE-APACHE",
-      "23f18e03dc49/LICENSE-MIT"
-    ],
-    "url 2.5.4": [
+    "url 2.5.8": [
       "a60eea817514/LICENSE-APACHE",
-      "76e972ac0f4d/LICENSE-MIT"
+      "b38f11f60967/LICENSE-MIT"
     ],
     "utf16_iter 1.0.5": [
       "b84efe109a42/COPYRIGHT",
@@ -443,7 +439,7 @@
       "cfc7749b96f6/LICENSE-APACHE",
       "3fa4ca83dcc9/LICENSE-MIT"
     ],
-    "uuid 1.18.1": [
+    "uuid 1.23.4": [
       "a60eea817514/LICENSE-APACHE",
       "436bc5a105d8/LICENSE-MIT"
     ],
@@ -477,6 +473,10 @@
       "378f5840b258/LICENSE-MIT"
     ],
     "windows-link 0.2.1": [
+      "c16f8dcf1a36/license-apache-2.0",
+      "c2cfccb812fe/license-mit"
+    ],
+    "windows-sys 0.61.2": [
       "c16f8dcf1a36/license-apache-2.0",
       "c2cfccb812fe/license-mit"
     ],
@@ -520,12 +520,15 @@
     "zerovec-derive 0.10.3": [
       "f367c1b8e1aa/LICENSE"
     ],
-    "zip 8.6.0": [
+    "zip 9.2.2": [
       "58545fed1565/LICENSE"
     ],
-    "zlib-rs 0.6.3": [
+    "zlib-rs 0.6.8": [
       "e72111c52b7d/LICENSE"
     ],
-    "zopfli 0.8.3": []
+    "zmij 1.0.6": [
+      "23f18e03dc49/LICENSE-MIT"
+    ],
+    "zopfli 0.8.4": []
   }
 }

@@ -3,7 +3,7 @@ own. Everything else -- what ships, at which version, under which license, and
 where its license text lives -- is listed above.
 
 ------------------------------------------------------------------------------
-1. ortools 9.15.6755 (Google OR-Tools)
+1. ortools 10.0.0rc1 (Google OR-Tools)
 ------------------------------------------------------------------------------
 
 OR-Tools itself is Apache-2.0 and its wheel ships its own LICENSE file. The
@@ -13,22 +13,28 @@ above, and two of those are weak copyleft:
   * The Coin-OR solvers (CoinUtils, Osi, Clp, Cgl, Cbc) are under EPL-2.0.
   * Eigen is under MPL-2.0.
 
-The 9.15 Windows wheel places shared libraries under
-ortools/.libs/: ortools.dll (which statically links the Coin-OR solvers and
-Eigen), libscip.dll (which statically links SoPlex and parts of Boost),
-highs.dll, libprotobuf.dll, libutf8_validity.dll, abseil_dll.dll, re2.dll,
-zlib1.dll and bz2.dll. The extension modules, including the CP-SAT module that
-ChilmAI uses, are thin wrappers that load these libraries.
+The 10.0.0rc1 Windows wheel, built from the OR-Tools v10.0-rc.1 tag, places
+shared libraries under ortools/.libs/: ortools_core.dll (which statically links
+the Coin-OR solvers and Eigen), ortools_math_opt.dll (which also contains
+Eigen code), ortools_routing.dll, ortools_scheduling.dll, ortools_packing.dll,
+ortools.dll, libscip.dll (which statically links SoPlex), highs.dll (which
+includes pdqsort and zstr, vendored in the HiGHS source tree),
+libprotobuf.dll, libutf8_validity.dll, abseil_dll.dll, re2.dll, z.dll and
+bz2.dll. The extension modules, including the CP-SAT module that ChilmAI uses,
+are thin wrappers that load these libraries.
 
 ChilmAI redistributes the official OR-Tools wheel without modifying it. That
 wheel, however, was not built from the Coin-OR and Eigen release tags directly:
-the OR-Tools v9.15 build fetches CMake-enabled forks of the Coin-OR components
+the OR-Tools v10.0-rc.1 build fetches CMake-enabled forks of the Coin-OR
+components, fetches Eigen from its GitHub mirror (eigen-mirror/eigen),
 and applies one of its own patches to most components before compiling them.
 Corresponding source code is therefore the fetched tag together with that
-patch, and both are listed for every component in the section above. bzip2 is
-fetched from its upstream repository's master branch (upstream comments that
-this corresponds to bzip2 1.0.8 but pins no tag), so its exact revision cannot
-be stated; that fact is recorded as-is.
+patch, and both are listed in the section above for every component that has a
+patch (the rest are built from the fetched tag as-is). bzip2 is fetched from
+its upstream repository's master branch (upstream comments that this
+corresponds to bzip2 1.0.8 but pins no tag; the shipped bz2.dll reports
+version 1.1.0), so its exact revision cannot be stated; that fact is recorded
+as-is.
 
 The full EPL-2.0 and MPL-2.0 texts ship under licenses/.
 

@@ -113,7 +113,9 @@ class ValidationService:
                             "code": ErrorCode.EMPTY_ID_FIELD,
                         }
                     )
-            normed_child_ids = [norm_id(v) for v in children_df["child_id"].astype(str).tolist()]
+            # pandas 3 の astype(str) は欠損値を NaN のまま残す。pandas 2 と同じく
+            # 文字列 'nan' にそろえるため map(str) を使う（欠損を含みうる列では以下同様）。
+            normed_child_ids = [norm_id(v) for v in children_df["child_id"].map(str).tolist()]
             counts = Counter(normed_child_ids)
             duplicate_child_ids = sorted(v for v, n in counts.items() if n > 1 and v != "")
             if duplicate_child_ids:
@@ -279,7 +281,7 @@ class ValidationService:
                 axis=1,
             )
             if children_with_all_empty_prefs.any():
-                empty_ids = children_df.loc[children_with_all_empty_prefs, "child_id"].astype(str).tolist()
+                empty_ids = children_df.loc[children_with_all_empty_prefs, "child_id"].map(str).tolist()
                 errors.append(
                     {
                         "message": f"希望保育所が1件も登録されていない申請者がいます（例：{self._display_col('child_id', c_map)}='{empty_ids[0]}'）。\n子どもファイルの希望列（{self._display_col('pref_1', c_map)} など）に少なくとも1件の保育所IDを入力してください。",
@@ -311,7 +313,7 @@ class ValidationService:
             match_df = pref_normed_df.eq(enrolled_normed, axis=0) & pref_normed_df.ne("")
             enrolled_in_pref_mask = (enrolled_normed != "") & match_df.any(axis=1)
             if enrolled_in_pref_mask.any():
-                conflict_ids = children_df.loc[enrolled_in_pref_mask, "child_id"].astype(str).tolist()
+                conflict_ids = children_df.loc[enrolled_in_pref_mask, "child_id"].map(str).tolist()
                 disp_cid = self._display_col("child_id", c_map)
                 disp_enr = self._display_col("enrolled_daycare_id", c_map)
                 errors.append(
@@ -579,7 +581,7 @@ class ValidationService:
             )
 
         # child_code の照合（全体存在チェック）
-        known_child = set(children_df["child_id"].astype(str).map(norm_id))
+        known_child = set(children_df["child_id"].map(str).map(norm_id))
         child_code_cols = [c for c in combination_df.columns if re.fullmatch(r"child_code_\d+", c)]
         unknown_child: list[str] = []
         for col in child_code_cols:
@@ -630,7 +632,7 @@ class ValidationService:
                 )
 
         # facility の照合
-        known_daycare = set(daycares_df["daycare_id"].astype(str).map(norm_id))
+        known_daycare = set(daycares_df["daycare_id"].map(str).map(norm_id))
         facility_cols = [c for c in combination_df.columns if re.fullmatch(r"facility_\d+", c)]
         unknown_daycare: list[str] = []
         for col in facility_cols:
